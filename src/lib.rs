@@ -1,0 +1,16 @@
+pub mod agents;
+pub mod cli;
+pub mod codec;
+pub mod config;
+pub mod dirs;
+pub mod doctor;
+pub mod entry;
+pub mod fsutil;
+pub mod git;
+pub mod hidden;
+pub mod hooks;
+pub mod merge;
+pub mod project;
+pub mod state;
+pub mod sync;
+pub mod vault;

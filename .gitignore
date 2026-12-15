@@ -1,0 +1,38 @@
+# Rust build output
+/target/
+**/*.rs.bk
+
+# Local agent / tooling workspaces
+/.superpowers/
+/.claude/settings.local.json
+CLAUDE.local.md
+
+# Git bundles and backup files
+*.bundle
+*.bak
+*.orig
+*.rej
+
+# Release packaging (built by CI)
+/dist/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# Editors and IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Environment and secrets
+.env
+.env.*

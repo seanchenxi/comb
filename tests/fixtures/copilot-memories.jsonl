@@ -1,0 +1,2 @@
+{"id":"m-001","content":"Use pnpm, not npm.","createdAt":"2026-12-01T10:00:00Z"}
+{"id":"m-002","content":"Run cargo fmt before committing.","createdAt":"2026-12-02T09:30:00Z"}
