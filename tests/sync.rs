@@ -1508,3 +1508,44 @@ fn r2_m4_hooks_outside_a_git_repo_are_silent() {
     let o = a.comb().current_dir(&outside).arg("pull").output().unwrap();
     assert!(!o.status.success());
 }
+
+#[test]
+fn project_outside_git_syncs_by_folder_name() {
+    let a = Sandbox::new();
+    let b = a.second_machine();
+    for sb in [&a, &b] {
+        std::fs::remove_dir_all(sb.project.join(".git")).unwrap();
+        init(sb);
+        let o = sb.comb().args(["link", "--json"]).output().unwrap();
+        assert!(o.status.success(), "{}", out_of(&o));
+        assert!(out_of(&o).contains("\"project\""), "{}", out_of(&o));
+    }
+    write_mem(&a, "notes", "shared fact\n");
+    let o = a.comb().arg("push").output().unwrap();
+    assert!(o.status.success(), "{}", out_of(&o));
+    let o = b.comb().arg("pull").output().unwrap();
+    assert!(o.status.success(), "{}", out_of(&o));
+    assert!(read_mem(&b, "notes").unwrap().contains("shared fact"));
+    assert!(!b.project.join(".git").exists());
+}
+
+#[test]
+fn project_outside_git_takes_name_from_arg_or_comb_yaml() {
+    let a = Sandbox::new();
+    std::fs::remove_dir_all(a.project.join(".git")).unwrap();
+    init(&a);
+    std::fs::write(a.project.join(".comb.yaml"), "name: from-yaml\n").unwrap();
+    let o = a.comb().args(["link", "--json"]).output().unwrap();
+    assert!(out_of(&o).contains("\"from-yaml\""), "{}", out_of(&o));
+    let o = a
+        .comb()
+        .args(["link", "explicit", "--json"])
+        .output()
+        .unwrap();
+    assert!(out_of(&o).contains("\"explicit\""), "{}", out_of(&o));
+    assert!(
+        out_of(&o).contains(ProjectId::from_name("explicit").as_str()),
+        "{}",
+        out_of(&o)
+    );
+}

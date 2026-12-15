@@ -452,7 +452,7 @@ fn byte_identical_local_md_entering_outputs_is_excluded() {
 }
 
 #[test]
-fn local_md_outside_git_repo_is_an_error() {
+fn local_md_outside_git_repo_is_written_without_exclude() {
     let e = env();
     std::fs::remove_dir_all(e.repo.join(".git")).unwrap();
     let mut entries = BTreeMap::new();
@@ -460,9 +460,14 @@ fn local_md_outside_git_repo_is_an_error() {
         "_claude-local".to_string(),
         Entry::parse("_claude-local", "x\n", "claude-code").unwrap(),
     );
-    let err = adapter().render(&e.ctx(), &entries, &mut ProjectState::default(), false);
-    assert!(err.is_err());
-    assert!(!e.repo.join("CLAUDE.local.md").exists());
+    adapter()
+        .render(&e.ctx(), &entries, &mut ProjectState::default(), false)
+        .unwrap();
+    assert_eq!(
+        std::fs::read_to_string(e.repo.join("CLAUDE.local.md")).unwrap(),
+        "x\n"
+    );
+    assert!(!e.repo.join(".git").exists());
 }
 
 /// collect -> to_text -> parse (as the vault stores it) -> render.

@@ -74,12 +74,18 @@ cargo install --git https://github.com/seanchenxi/comb
 ```sh
 comb init --vault git@github.com:me/agent-memory.git   # once per machine
 cd ~/code/my-project
-comb link            # project identity from `origin` (no origin: comb link <name>)
+comb link            # project identity from `origin` (no origin or no git: see below)
 comb push            # collect and send the local memory
 comb pull            # on another machine: install the memory from the vault
 comb hooks install   # SessionStart -> pull, SessionEnd -> push
 comb doctor          # diagnostics
 ```
+
+A project does not need to be a git repository. Outside git, `comb link`
+links the current directory, named after the argument (`comb link notes`),
+else the `name` in `.comb.yaml`, else the folder name: the same name on two
+machines is the same project. In a git repository without a recognised
+`origin`, give a name: `comb link <name>`.
 
 `comb hooks install` adds two hooks to `~/.claude/settings.json`:
 `SessionStart` runs `comb pull --quiet --timeout 3`, `SessionEnd` runs
@@ -157,8 +163,8 @@ into `.github/instructions/comb-memory.instructions.md` (`applyTo: "**"`,
 [docs/copilot-memory-format.md](docs/copilot-memory-format.md) before turning
 on `copilot_write_store`.
 
-comb never commits a file in your project: every file it writes there is added
-to `.git/info/exclude`.
+comb never commits a file in your project: in a git repository, every file it
+writes there is added to `.git/info/exclude`.
 
 ## Conflicts
 

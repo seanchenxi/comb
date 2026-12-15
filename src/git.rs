@@ -276,10 +276,15 @@ impl Git {
     }
 
     /// Append `path` to `.git/info/exclude` if absent. Absolute paths inside the
-    /// work tree are written as `/relative`.
+    /// work tree are written as `/relative`. Outside any git repository there is
+    /// nothing to exclude from: a no-op.
     pub fn exclude_locally(&self, path: &Path) -> Result<()> {
         let line = self.exclude_line(path);
-        let rel = self.run(&["rev-parse", "--git-path", "info/exclude"])?;
+        let rel = match self.run(&["rev-parse", "--git-path", "info/exclude"]) {
+            Ok(rel) => rel,
+            Err(GitError::Failed { .. }) => return Ok(()),
+            Err(e) => return Err(e),
+        };
         let file = self.dir.join(rel.trim());
         let existing = match std::fs::read_to_string(&file) {
             Ok(s) => s,

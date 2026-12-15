@@ -594,11 +594,11 @@ fn store_file_is_excluded_from_git() {
         .render(&e.ctx, &BTreeMap::new(), &mut st, false)
         .unwrap();
     assert!(exclude_lines(&e.repo).contains(&want));
-    // a failing exclude is an error, not silently ignored
+    // outside any git repository there is nothing to exclude from
     let e = env();
     e.put_store(FIXTURE);
     std::fs::remove_dir_all(e.repo.join(".git")).unwrap();
-    assert!(adapter().collect(&e.ctx).is_err());
+    assert!(adapter().collect(&e.ctx).is_ok());
 }
 
 #[test]

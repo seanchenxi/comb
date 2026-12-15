@@ -3,9 +3,10 @@
 use super::{
     Opts, Session, collect_all, compose, load_config, marker_slugs, name_from_remote, same,
 };
-use crate::config::UserConfig;
+use crate::config::{ProjectConfig, UserConfig};
 use crate::dirs::Dirs;
 use crate::entry::Entry;
+use crate::git::GitError;
 use crate::project::{LinkedProject, Links, ProjectId, find_repo_root, normalize_remote};
 use crate::state::ProjectState;
 use crate::vault::Vault;
@@ -122,7 +123,29 @@ pub fn link(opts: &Opts, name: Option<&str>, global: bool) -> Result<LinkReport>
         let name = id.as_str().to_string();
         (root, LinkedProject { id, name })
     } else {
-        let root = find_repo_root(&cwd)?;
+        let root = match find_repo_root(&cwd) {
+            Ok(root) => root,
+            // Not a git repository: the project is the current directory.
+            Err(e) if matches!(e.downcast_ref::<GitError>(), Some(GitError::Failed { .. })) => {
+                let root = cwd.canonicalize().unwrap_or(cwd);
+                let name = match name {
+                    Some(n) => n.to_string(),
+                    None => match ProjectConfig::load(&root)?.name {
+                        Some(n) => n,
+                        None => root
+                            .file_name()
+                            .map(|f| f.to_string_lossy().into_owned())
+                            .ok_or_else(|| anyhow!("précisez un nom : `comb link <nom>`"))?,
+                    },
+                };
+                let lp = LinkedProject {
+                    id: ProjectId::from_name(&name),
+                    name,
+                };
+                return finish_link(opts, &dirs, root, lp);
+            }
+            Err(e) => return Err(e),
+        };
         let lp = match name {
             Some(n) => LinkedProject {
                 id: ProjectId::from_name(n),
@@ -144,11 +167,15 @@ pub fn link(opts: &Opts, name: Option<&str>, global: bool) -> Result<LinkReport>
         };
         (root, lp)
     };
+    finish_link(opts, &dirs, root, lp)
+}
+
+fn finish_link(opts: &Opts, dirs: &Dirs, root: PathBuf, lp: LinkedProject) -> Result<LinkReport> {
     if !opts.dry_run {
         dirs.ensure()?;
-        let mut links = Links::load(&dirs)?;
+        let mut links = Links::load(dirs)?;
         links.link(&root, lp.clone());
-        links.save(&dirs)?;
+        links.save(dirs)?;
     }
     Ok(LinkReport {
         path: root,
